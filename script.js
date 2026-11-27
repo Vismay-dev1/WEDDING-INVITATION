@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════
-   GROOM ❤ BRIDE — premium wedding experience engine
-   Vanilla JS · no dependencies · nadaswaram retained
+   GROOM & BRIDE — Wedding Experience Engine
+   Vanilla JS · zero dependencies · nadaswaram retained
    ════════════════════════════════════════════════════════════ */
 (() => {
 'use strict';
@@ -8,12 +8,12 @@
 const $  = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
-const REDUCED  = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FINE     = matchMedia('(pointer: fine)').matches;
-const TOUCH    = matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches;
+const REDUCED    = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FINE       = matchMedia('(pointer: fine)').matches;
+const TOUCH      = matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches;
 const WEDDING_TS = new Date('2028-07-28T08:00:00+05:30').getTime();
 
-/* apply data-delay → --d custom prop */
+/* apply data-delay -> --d custom prop */
 $$('[data-delay]').forEach(el => el.style.setProperty('--d', el.dataset.delay + 'ms'));
 
 /* ─────────── split-text (letter stagger, grapheme-safe for Malayalam) ─────────── */
@@ -45,13 +45,14 @@ function startReveals() {
         entries.forEach(e => {
             if (e.isIntersecting) { e.target.classList.add('in'); revealIO.unobserve(e.target); }
         });
-    }, { threshold: 0.16, rootMargin: '0px 0px -6% 0px' });
+    }, { threshold: 0.14, rootMargin: '0px 0px -5% 0px' });
     targets.forEach(t => revealIO.observe(t));
 }
 
-/* ─────────── countdown with flip tick ─────────── */
+/* ─────────── countdown with tabular flip tick ─────────── */
 const cd = { d: $('#cd-days'), h: $('#cd-hours'), m: $('#cd-mins'), s: $('#cd-secs') };
 const setVal = (el, v) => {
+    if (!el) return;
     const t = String(v).padStart(2, '0');
     if (el.textContent !== t) {
         el.textContent = t;
@@ -61,7 +62,7 @@ const setVal = (el, v) => {
 function tickCountdown() {
     const dist = WEDDING_TS - Date.now();
     if (dist <= 0) {
-        $('.countdown')?.replaceChildren(Object.assign(document.createElement('h3'), { textContent: 'Just Married! ❤️' }));
+        $('.countdown')?.replaceChildren(Object.assign(document.createElement('h3'), { textContent: 'Auspiciously Wedded' }));
         clearInterval(cdTimer);
         return;
     }
@@ -84,9 +85,6 @@ const Petals = (() => {
     let lastW = 0;
     function resize() {
         const w = innerWidth;
-        // Mobile browsers fire 'resize' mid-scroll when the URL bar shows/hides
-        // (height-only change). Reallocating the full-screen canvas there causes
-        // exactly the scroll jank we're avoiding — only rebuild if the WIDTH changed.
         if (w === lastW) return;
         lastW = w;
         dpr = Math.min(devicePixelRatio || 1, TOUCH ? 1.25 : 1.5);
@@ -127,7 +125,7 @@ const Petals = (() => {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.a);
-        ctx.globalAlpha = p.explosive ? Math.max(p.life, 0) * .9 : .75;
+        ctx.globalAlpha = p.explosive ? Math.max(p.life, 0) * .9 : .72;
         ctx.fillStyle = p.color;
         ctx.beginPath();
         ctx.moveTo(0, -p.s);
@@ -181,7 +179,7 @@ const Petals = (() => {
     return {
         start() {
             if (REDUCED) return;
-            const n = TOUCH ? 5 : (innerWidth < 768 ? 9 : 16);
+            const n = TOUCH ? 5 : (innerWidth < 768 ? 8 : 14);
             ambient = Array.from({ length: n }, () => spawn(false, false));
             schedule();
         },
@@ -202,7 +200,7 @@ let isPlaying = false;
 function setMusicUI(on) {
     isPlaying = on;
     musicBtn.classList.toggle('playing', on);
-    musicBtn.setAttribute('aria-pressed', on);
+    musicBtn.setAttribute('aria-pressed', String(on));
 }
 function playMusic() {
     bgMusic.volume = 0.85;
@@ -231,8 +229,8 @@ function openGate() {
     playMusic();
     envelope.classList.add('open');
 
-    const part  = REDUCED ? 60  : 1150;
-    const gone  = REDUCED ? 120 : 2350;
+    const part = REDUCED ? 60 : 1050;
+    const gone = REDUCED ? 120 : 2150;
     setTimeout(() => { gate.classList.add('parting'); Petals.rain(80); }, part);
     setTimeout(() => {
         gate.remove();
@@ -245,14 +243,51 @@ function openGate() {
 $('#wax-seal').addEventListener('click', openGate);
 $('#start-btn').addEventListener('click', openGate);
 
-/* ─────────── scroll progress + parallax ─────────── */
+/* ─────────── topbar scroll state + mobile drawer ─────────── */
+const topbar = $('#topbar');
+const topNavLinks = $$('#topbar .tb-links a');
+const mobileDrawer = $('#mobile-drawer');
+const menuToggle = $('#menu-toggle');
+const menuClose = $('#menu-close');
+
+function openDrawer() {
+    mobileDrawer.classList.remove('hidden');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('locked');
+    menuClose.focus();
+}
+function closeDrawer() {
+    mobileDrawer.classList.add('hidden');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    if (!$('#lightbox') || $('#lightbox').classList.contains('hidden')) {
+        document.documentElement.classList.remove('locked');
+    }
+    menuToggle.focus();
+}
+menuToggle?.addEventListener('click', openDrawer);
+menuClose?.addEventListener('click', closeDrawer);
+$$('#mobile-drawer a').forEach(a => a.addEventListener('click', () => {
+    mobileDrawer.classList.add('hidden');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('locked');
+}));
+
+const activeIO = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+        if (e.isIntersecting) {
+            const href = '#' + e.target.id;
+            topNavLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === href));
+        }
+    });
+}, { rootMargin: '-40% 0px -54% 0px' });
+$$('[data-nav]').forEach(s => activeIO.observe(s));
+
+/* ─────────── scroll progress + parallax + topbar theme ─────────── */
 const progressBar = $('#scroll-progress');
 const pxEls = $$('[data-parallax]');
-let pxGeo = [];          // cached: { speed, docTop, height, guard }
+let pxGeo = [];
 let scrollQueued = false;
 
-// Measure geometry once per resize instead of reading getBoundingClientRect()
-// on every scroll frame — that forced a synchronous layout read each frame.
 function measureParallax() {
     pxGeo = pxEls.map(el => {
         const r = el.getBoundingClientRect();
@@ -271,7 +306,11 @@ function onScrollFrame() {
     scrollQueued = false;
     const max = document.documentElement.scrollHeight - innerHeight;
     progressBar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-    // Skip entirely when every parallax element is far out of view.
+
+    if (topbar) {
+        topbar.classList.toggle('scrolled', scrollY > innerHeight * 0.65);
+    }
+
     if (!REDUCED && !TOUCH && pxGeo.length && scrollY < pxGeo[0].guard) {
         const vh = innerHeight;
         pxEls.forEach((el, i) => {
@@ -286,54 +325,54 @@ addEventListener('scroll', () => {
 }, { passive: true });
 onScrollFrame();
 
-/* ─────────── dot nav ─────────── */
-const dotNav = $('#dot-nav');
-$$('[data-nav]').forEach(sec => {
-    const a = document.createElement('a');
-    a.href = '#' + sec.id;
-    a.dataset.label = sec.dataset.nav;
-    a.setAttribute('aria-label', sec.dataset.nav);
-    dotNav.appendChild(a);
-});
-const navLinks = $$('#dot-nav a');
-const activeIO = new IntersectionObserver(entries => {
-    entries.forEach(e => {
-        if (e.isIntersecting) {
-            navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
-        }
+/* ─────────── ceremonies day filter tabs ─────────── */
+const filterTabs = $$('.events-filter .filter-tab');
+const eventCards = $$('#events-grid .event-card');
+filterTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        const filter = tab.dataset.filter;
+        filterTabs.forEach(t => {
+            const active = t === tab;
+            t.classList.toggle('active', active);
+            t.setAttribute('aria-selected', String(active));
+        });
+        eventCards.forEach(card => {
+            const match = filter === 'all' || card.dataset.day === filter;
+            card.classList.toggle('hidden', !match);
+            if (match) card.classList.add('in');
+        });
     });
-}, { rootMargin: '-42% 0px -52% 0px' });
-$$('[data-nav]').forEach(s => activeIO.observe(s));
+});
 
 /* ─────────── 3D tilt (fine pointers only) ─────────── */
 if (FINE && !REDUCED) {
     $$('[data-tilt]').forEach(el => {
-        el.addEventListener('pointerenter', () => { el.style.transition = 'transform .2s ease-out, box-shadow .5s var(--ease)'; });
+        el.addEventListener('pointerenter', () => { el.style.transition = 'transform .2s ease-out, box-shadow .4s var(--ease)'; });
         el.addEventListener('pointermove', e => {
             if (!el.classList.contains('in')) return;
             const r = el.getBoundingClientRect();
             const px = (e.clientX - r.left) / r.width - .5;
             const py = (e.clientY - r.top) / r.height - .5;
-            el.style.transform = `perspective(900px) rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg) translateY(-4px)`;
+            el.style.transform = `perspective(900px) rotateX(${(-py * 5).toFixed(2)}deg) rotateY(${(px * 6).toFixed(2)}deg) translateY(-3px)`;
         });
         el.addEventListener('pointerleave', () => {
             el.style.transform = '';
-            setTimeout(() => { el.style.transition = ''; }, 400);
+            setTimeout(() => { el.style.transition = ''; }, 300);
         });
     });
 }
 
-/* ─────────── custom cursor ─────────── */
+/* ─────────── subtle ambient pointer halo (preserves native cursor) ─────────── */
 if (FINE && !REDUCED) {
-    const dot = $('#cursor-dot'), ring = $('#cursor-ring');
+    const ring = $('#cursor-ring');
     let mx = innerWidth / 2, my = innerHeight / 2, rx = mx, ry = my, cursorFrame = 0;
 
     function moveRing() {
         const dx = mx - rx, dy = my - ry;
-        rx += dx * .16; ry += dy * .16;
-        const size = ring.classList.contains('big') ? 64 : 38;
+        rx += dx * .18; ry += dy * .18;
+        const size = ring.classList.contains('big') ? 48 : 32;
         ring.style.transform = `translate(${rx - size / 2}px, ${ry - size / 2}px)`;
-        if (Math.abs(dx) > .2 || Math.abs(dy) > .2) {
+        if (Math.abs(dx) > .25 || Math.abs(dy) > .25) {
             cursorFrame = requestAnimationFrame(moveRing);
         } else {
             rx = mx; ry = my;
@@ -348,7 +387,6 @@ if (FINE && !REDUCED) {
     addEventListener('mousemove', e => {
         document.documentElement.classList.add('has-cursor');
         mx = e.clientX; my = e.clientY;
-        dot.style.transform = `translate(${mx - 3}px, ${my - 3}px)`;
         queueRingMove();
     }, { passive: true });
     document.addEventListener('mouseover', e => {
@@ -389,7 +427,12 @@ $('.lb-close', lb).addEventListener('click', closeLb);
 $('.lb-prev', lb).addEventListener('click', () => showLb(lbIndex - 1));
 $('.lb-next', lb).addEventListener('click', () => showLb(lbIndex + 1));
 lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+
 addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !mobileDrawer.classList.contains('hidden')) {
+        closeDrawer();
+        return;
+    }
     if (lb.classList.contains('hidden')) return;
     if (e.key === 'Escape') closeLb();
     if (e.key === 'ArrowLeft') showLb(lbIndex - 1);
@@ -399,73 +442,140 @@ addEventListener('keydown', e => {
 /* ─────────── RSVP + blessings wall ─────────── */
 const rsvpForm = $('#rsvp-form');
 const rsvpSuccess = $('#rsvp-success');
+const ceremoniesWrap = $('#f-ceremonies-wrap');
+const nameInput = $('#f-name');
+const nameErr = $('#f-name-err');
 const wall = $('#wishes-wall');
-const wallEmpty = $('#wishes-empty');
-const STORE = 'gw-wishes';
+const STORE = 'gw-wishes-v2';
 
-const loadWishes = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
-const saveWishes = w => localStorage.setItem(STORE, JSON.stringify(w));
+const DEFAULT_WISHES = [
+    {
+        name: 'Meenakshi & Narayanan',
+        msg: 'May the sacred fire of Saptapadi illuminate your home with lifelong harmony, laughter, and grace.',
+        guests: 2,
+        ts: new Date('2026-11-10T10:00:00Z').getTime()
+    },
+    {
+        name: 'Karthik Menon',
+        msg: 'Counting down the days to the Sangeetham and sadya. Wishing you both a radiant beginning together.',
+        guests: 2,
+        ts: new Date('2026-11-16T14:30:00Z').getTime()
+    },
+    {
+        name: 'Dr. Kavitha & Arvind Rao',
+        msg: 'Heartfelt Ashirvadam to the couple and both families. Looking forward to blessing you at the Muhurtham.',
+        guests: 3,
+        ts: new Date('2026-11-22T09:15:00Z').getTime()
+    }
+];
+
+const loadWishes = () => {
+    try {
+        const raw = localStorage.getItem(STORE);
+        if (raw === null) return DEFAULT_WISHES.slice();
+        return JSON.parse(raw) || [];
+    } catch {
+        return DEFAULT_WISHES.slice();
+    }
+};
+const saveWishes = w => {
+    try { localStorage.setItem(STORE, JSON.stringify(w)); } catch {}
+};
 
 function renderWishes() {
     const wishes = loadWishes();
-    wallEmpty.classList.toggle('hidden', wishes.length > 0);
     wall.innerHTML = '';
-    wishes.slice().reverse().forEach((w, i) => {
+    wishes.slice().reverse().forEach(w => {
         const card = document.createElement('article');
         card.className = 'wish-card';
-        card.style.setProperty('--rot', (((i % 5) - 2) * 1.1) + 'deg');
+
+        const top = document.createElement('div');
+        const qMark = document.createElement('div');
+        qMark.className = 'wish-quote-mark';
+        qMark.setAttribute('aria-hidden', 'true');
+        qMark.textContent = '“';
         const p = document.createElement('p');
-        p.textContent = '“' + w.msg + '”';
+        p.textContent = w.msg;
+        top.append(qMark, p);
+
         const foot = document.createElement('footer');
         const strong = document.createElement('strong');
-        strong.textContent = w.name + (w.guests > 1 ? ` +${w.guests - 1}` : '');
+        strong.textContent = w.name + (w.guests > 1 ? ` · ${w.guests} Guests` : '');
         const time = document.createElement('time');
         time.textContent = new Date(w.ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
         foot.append(strong, time);
-        card.append(p, foot);
+
+        card.append(top, foot);
         wall.appendChild(card);
     });
 }
 renderWishes();
 
+$$('input[name="attend"]', rsvpForm).forEach(radio => {
+    radio.addEventListener('change', () => {
+        const attending = rsvpForm.querySelector('input[name="attend"]:checked')?.value === 'yes';
+        ceremoniesWrap.classList.toggle('hidden', !attending);
+    });
+});
+
+nameInput.addEventListener('input', () => {
+    if (nameInput.value.trim()) {
+        nameInput.classList.remove('invalid');
+        nameErr.textContent = '';
+    }
+});
+
 rsvpForm.addEventListener('submit', e => {
     e.preventDefault();
-    const name = $('#f-name').value.trim();
-    if (!name) { $('#f-name').focus(); $('#f-name').style.borderColor = 'var(--maroon)'; return; }
+    const name = nameInput.value.trim();
+    if (!name) {
+        nameInput.classList.add('invalid');
+        nameErr.textContent = 'Please enter your name so the families know who is sending wishes.';
+        nameInput.focus();
+        return;
+    }
+    nameInput.classList.remove('invalid');
+    nameErr.textContent = '';
+
     const attend = rsvpForm.querySelector('input[name="attend"]:checked').value;
-    const guests = parseInt($('#f-guests').value, 10);
-    const msg = $('#f-msg').value.trim() || 'Wishing you a lifetime of love and laughter.';
+    const guests = parseInt($('#f-guests').value, 10) || 1;
+    const msg = $('#f-msg').value.trim() || 'Wishing you a lifetime of love, warmth, and auspicious beginnings.';
 
     rsvpForm.classList.add('hidden');
     rsvpSuccess.classList.remove('hidden');
     rsvpSuccess.focus();
 
+    const wishes = loadWishes();
+    wishes.push({ name, msg, guests, ts: Date.now() });
+    saveWishes(wishes);
+    renderWishes();
+
     if (attend === 'yes') {
-        $('#success-text').innerHTML = `Dearest <strong>${name.replace(/</g, '&lt;')}</strong>, the families are overjoyed — your seat at the mandapam is saved. See you at the celebrations! ✨`;
-        Petals.rain(110);
-        const wishes = loadWishes();
-        wishes.push({ name, msg, guests, ts: Date.now() });
-        saveWishes(wishes);
-        renderWishes();
+        $('#success-text').innerHTML = `Dearest <strong>${name.replace(/</g, '&lt;')}</strong>, both families are delighted to welcome you (${guests} ${guests === 1 ? 'guest' : 'guests'}) to the celebrations.`;
+        Petals.rain(100);
     } else {
-        $('#success-text').innerHTML = `Thank you for letting us know, <strong>${name.replace(/</g, '&lt;')}</strong>. You will be missed — but your blessings travel with the couple always. ❤️`;
+        $('#success-text').innerHTML = `Thank you for your kind response, <strong>${name.replace(/</g, '&lt;')}</strong>. Your warm blessings have been added to the wall.`;
     }
 });
+
 $('#rsvp-again').addEventListener('click', () => {
     rsvpSuccess.classList.add('hidden');
     rsvpForm.classList.remove('hidden');
     rsvpForm.reset();
+    ceremoniesWrap.classList.remove('hidden');
 });
 
 /* ─────────── save-the-date (.ics) · whatsapp · copy ─────────── */
 $('#ics-btn')?.addEventListener('click', () => {
-    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GroomWedsBride//EN', 'BEGIN:VEVENT',
-        'UID:groom-bride-2028@wedding', 'DTSTAMP:20260101T000000Z',
-        'DTSTART:20280728T080000', 'DTEND:20280728T110000',
-        'SUMMARY:GROOM & BRIDE — Wedding Muhurtham',
+    const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GroomWedsBride//EN', 'BEGIN:VEVENT',
+        'UID:groom-bride-2028@wedding', 'DTSTAMP:20261127T000000Z',
+        'DTSTART:20280728T074500', 'DTEND:20280728T113000',
+        'SUMMARY:Groom & Bride — Wedding Muhurtham',
         'LOCATION:Taj Auditorium\\, Bengaluru\\, Karnataka',
-        'DESCRIPTION:Mangalya Dharana at 8:00 AM. Your presence is our blessing.',
-        'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+        'DESCRIPTION:Sumuhurtham between 7:45 AM and 8:15 AM, followed by wedding sadya.',
+        'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     a.download = 'groom-bride-wedding.ics';
@@ -473,20 +583,20 @@ $('#ics-btn')?.addEventListener('click', () => {
     URL.revokeObjectURL(a.href);
 });
 
-const shareText = () => '🪔 You are invited! GROOM weds BRIDE — 28.07.2028, Taj Auditorium, Bengaluru. Open your invitation: ' + location.href;
-const waShare = () => window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
-$('#wa-btn')?.addEventListener('click', waShare);
-$('#wa-btn-2')?.addEventListener('click', waShare);
+const shareUrl = 'https://wa.me/?text=' + encodeURIComponent(
+    'You are cordially invited! Groom weds Bride — 28 July 2028 at Taj Auditorium, Bengaluru. View invitation: ' + location.href
+);
+$$('.wa-share-link').forEach(link => { link.href = shareUrl; });
 
 $('#copy-btn')?.addEventListener('click', async () => {
     const label = $('#copy-label');
     try {
         await navigator.clipboard.writeText(location.href);
-        label.textContent = 'Copied ✓';
+        label.textContent = 'Invitation Link Copied';
     } catch {
         label.textContent = location.href;
     }
-    setTimeout(() => { label.textContent = 'Copy Link'; }, 2200);
+    setTimeout(() => { label.textContent = 'Copy Invitation Link'; }, 2400);
 });
 
 })();
